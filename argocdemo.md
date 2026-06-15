@@ -28,7 +28,7 @@ App HTML lives in `apps/hello/index.html`, baked into the image via `apps/hello/
 
 make docker-login
 make build IMAGE_TAG=dev
-make push IMAGE_TAG=dev
+make docker-push IMAGE_TAG=dev
 ```
 
 First push creates the GHCR package (private by default).
@@ -71,23 +71,21 @@ Argo CD clones from GitHub; the cluster never reads your Mac checkout directly.
 helm repo add argo https://argoproj.github.io/argo-helm
 helm repo update argo
 
-kubectl create namespace argocd
+k create namespace argocd
 
-helm install argocd argo/argo-cd -n argocd \
-  --set server.service.type=ClusterIP
+helm install argocd argo/argo-cd -n argocd --set server.service.type=ClusterIP
 
-kubectl wait -n argocd --for=condition=available deployment/argocd-server --timeout=300s
+k wait -n argocd --for=condition=available deployment/argocd-server --timeout=300s
 ```
 
 ### UI login
 
 ```bash
 # Port-forward (leave running in a terminal)
-kubectl port-forward svc/argocd-server -n argocd 8080:443
+k port-forward svc/argocd-server -n argocd 8080:443
 
 # Initial admin password (one-time secret; rotate after first login)
-kubectl -n argocd get secret argocd-initial-admin-secret \
-  -o jsonpath='{.data.password}' | base64 -d && echo
+k -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d && echo
 ```
 
 Open [https://localhost:8080](https://localhost:8080) (accept the self-signed cert). User: `admin`.
@@ -113,19 +111,19 @@ ssh-keygen -t ed25519 -f ~/.ssh/svc_argocdemo_argocd -N "" -C "argocd-svc_argocd
 
 Repo → **Settings** → **Deploy keys** → **Add deploy key**
 
-- Title: `argocd-homelab`
+- Title: `svc_argocdemo`
 - Key: contents of `~/.ssh/svc_argocdemo_argocd.pub`
 - Allow write access: **off** (read-only is enough)
 
 ### 4c. Create Argo CD repository Secret
 
 ```bash
-kubectl create secret generic repo-svc-argocdemo -n argocd \
+k create secret generic repo-svc-argocdemo -n argocd \
   --from-literal=type=git \
   --from-literal=url=git@github.com:michelemendel/svc_argocdemo.git \
   --from-file=sshPrivateKey=$HOME/.ssh/svc_argocdemo_argocd
 
-kubectl label secret repo-svc-argocdemo -n argocd \
+k label secret repo-svc-argocdemo -n argocd \
   argocd.argoproj.io/secret-type=repository --overwrite
 ```
 
@@ -138,7 +136,7 @@ Verify in UI: **Settings** → **Repositories** → connection **Successful**.
 `argocd/application.yaml` points Argo CD at `apps/hello/` and deploys into `argocdemo`.
 
 ```bash
-kubectl apply -f argocd/application.yaml
+k apply -f argocd/application.yaml
 ```
 
 In the UI: **Applications** → `hello` → **Sync** (first time) if not auto-synced yet.
@@ -146,14 +144,14 @@ In the UI: **Applications** → `hello` → **Sync** (first time) if not auto-sy
 Check workload:
 
 ```bash
-kubectl get pods,svc -n argocdemo
-kubectl describe pod -n argocdemo -l app=hello   # ImagePullBackOff → §1 pull secret or public package
+k get pods,svc -n argocdemo
+k describe pod -n argocdemo -l app=hello   # ImagePullBackOff → §1 pull secret or public package
 ```
 
 ### Hit the hello page
 
 ```bash
-kubectl port-forward -n argocdemo svc/hello 8888:80
+k port-forward -n argocdemo svc/hello 8888:80
 ```
 
 Open [http://localhost:8888](http://localhost:8888) — you should see the HTML from `apps/hello/index.html`.
@@ -259,7 +257,7 @@ Other cluster workloads are unaffected if you only followed this guide.
 ```text
 svc_argocdemo/
 ├── argocdemo.md              ← this guide
-├── Makefile                  ← docker-login, build, push, release
+├── Makefile                  ← docker-login, build, docker-push, release
 ├── argocd/
 │   └── application.yaml      ← apply once; lives outside synced path
 └── apps/hello/

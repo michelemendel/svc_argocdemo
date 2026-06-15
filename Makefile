@@ -1,6 +1,6 @@
 # svc_argocdemo — hello image + GHCR push
 
-.PHONY: help docker-login build push bump-image release ghcr-pull-secret
+.PHONY: help docker-login build docker-push bump-image release ghcr-pull-secret
 
 IMAGE_GHCR      ?= ghcr.io/michelemendel/svc_argocdemo
 IMAGE_TAG       ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
@@ -26,14 +26,14 @@ docker-login: ## Log in to ghcr.io (GHCR_TOKEN or .env; classic PAT write:packag
 build: ## Build $(IMAGE_GHCR):$(IMAGE_TAG) for homelab nodes
 	docker build --platform $(DOCKER_PLATFORM) -t $(IMAGE_GHCR):$(IMAGE_TAG) $(HELLO_CONTEXT)
 
-push: build ## Push image to ghcr.io
+docker-push: build ## Push image to ghcr.io
 	docker push $(IMAGE_GHCR):$(IMAGE_TAG)
 
 bump-image: ## Update deployment.yaml to $(IMAGE_GHCR):$(IMAGE_TAG)
 	sed -i '' 's|image: ghcr.io/michelemendel/svc_argocdemo:.*|image: $(IMAGE_GHCR):$(IMAGE_TAG)|' $(DEPLOYMENT)
 	@echo "Updated $(DEPLOYMENT) → $(IMAGE_GHCR):$(IMAGE_TAG)"
 
-release: push bump-image ## Build, push, and bump deployment image tag (then commit + push git)
+release: docker-push bump-image ## Build, docker-push, bump deployment tag (then commit + git push)
 	@echo "Next: git add apps/hello/index.html $(DEPLOYMENT) && git commit -m 'Release $(IMAGE_TAG)' && git push"
 
 ghcr-pull-secret: ## Create ghcr-credentials in argocdemo (private package only)
