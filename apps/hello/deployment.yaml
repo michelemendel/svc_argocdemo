@@ -19,7 +19,7 @@ spec:
         - name: ghcr-credentials
       containers:
         - name: nginx
-          image: ghcr.io/michelemendel/svc_argocdemo:157424b
+          image: ghcr.io/michelemendel/svc_argocdemo:v1.0
           imagePullPolicy: Always
           ports:
             - name: http

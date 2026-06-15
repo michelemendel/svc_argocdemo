@@ -33,8 +33,8 @@ bump-image: ## Update deployment.yaml to $(IMAGE_GHCR):$(IMAGE_TAG)
 	sed -i '' 's|image: ghcr.io/michelemendel/svc_argocdemo:.*|image: $(IMAGE_GHCR):$(IMAGE_TAG)|' $(DEPLOYMENT)
 	@echo "Updated $(DEPLOYMENT) → $(IMAGE_GHCR):$(IMAGE_TAG)"
 
-release: docker-push bump-image ## Build, docker-push, bump deployment tag (then commit + git push)
-	@echo "Next: git add apps/hello/index.html $(DEPLOYMENT) && git commit -m 'Release $(IMAGE_TAG)' && git push"
+release: docker-push bump-image ## docker-push + bump deployment.yaml
+	@echo "Next (manual): git add apps/hello/index.html $(DEPLOYMENT) && git commit -m 'Release $(IMAGE_TAG)' && git push"
 
 ghcr-pull-secret: ## Create ghcr-credentials in argocdemo (private package only)
 	@test -n "$(GHCR_TOKEN_RESOLVED)" || (echo "Set GHCR_TOKEN in .env or env" >&2; exit 1)

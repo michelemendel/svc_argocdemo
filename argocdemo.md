@@ -22,6 +22,25 @@ Git remote: `git@github.com:michelemendel/svc_argocdemo.git`
 
 App HTML lives in `apps/hello/index.html`, baked into the image via `apps/hello/Dockerfile`.
 
+### Image tags (`IMAGE_TAG`)
+
+`IMAGE_TAG` is the **version label** on the container image:
+
+`ghcr.io/michelemendel/svc_argocdemo:<tag>`
+
+| Command | Tag used | When |
+| ------- | -------- | ---- |
+| `make release` | git short SHA (e.g. `5d8a0e0`) | **Default for each release** — no need to pick a name |
+| `make release IMAGE_TAG=v1.0` | `v1.0`, `v1.1`, … | Optional — if you prefer readable semver tags |
+| `make docker-push IMAGE_TAG=dev` | `dev` | **First bring-up only** — matches initial `deployment.yaml` |
+
+**You do not have to pass `IMAGE_TAG=v1.0`.** Either default (git SHA) or manual (`v1.x`) works. What matters for GitOps:
+
+1. The tag on GHCR and in `deployment.yaml` must **match**.
+2. The tag must **change on each release** so Kubernetes rolls out new pods (reusing `dev` without changing the manifest does not trigger a rollout).
+
+`make release` updates GHCR and `deployment.yaml` only — it does **not** `git commit` or `git push`.
+
 ```bash
 # .env (gitignored):
 # GHCR_TOKEN=ghp_...
@@ -163,15 +182,21 @@ Open [http://localhost:8888](http://localhost:8888) — you should see the HTML 
 ### The loop
 
 1. Edit `apps/hello/index.html`.
-2. Build, push, and bump the image tag in `deployment.yaml`:
+2. Publish a new image and bump `deployment.yaml`:
 
    ```bash
    make release
    ```
 
-   This tags the image with the current git short SHA, pushes to GHCR, and updates `apps/hello/deployment.yaml`.
+   Default: tags the image with the current **git short SHA**, pushes to GHCR, updates `apps/hello/deployment.yaml`.
 
-3. Commit and push **both** the HTML and the deployment (new image tag):
+   Or use a semver tag:
+
+   ```bash
+   make release IMAGE_TAG=v1.1
+   ```
+
+3. Commit and **git push** (Argo CD reads Git, not your Mac):
 
    ```bash
    git add apps/hello/index.html apps/hello/deployment.yaml
@@ -187,8 +212,8 @@ Open [http://localhost:8888](http://localhost:8888) — you should see the HTML 
 Verify rollout:
 
 ```bash
-kubectl get deploy hello -n argocdemo -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-kubectl rollout status deploy/hello -n argocdemo
+k get deploy hello -n argocdemo -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+k rollout status deploy/hello -n argocdemo
 ```
 
 **Safe defaults:** `prune: false` avoids deleting resources unexpectedly; `selfHeal: false` lets you `kubectl` debug without Argo CD immediately reverting.
